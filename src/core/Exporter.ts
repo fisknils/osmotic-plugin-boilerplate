@@ -1,6 +1,8 @@
 import type { Data, Exporter as OsmoticExporter, ExporterFactory } from 'osmotic';
 import type { ExporterClass } from '../types/exporter.js';
 
+type AnyExporterClass = { readonly type: string; new (target: string, options: object): Exporter<any> };
+
 /**
  * An export type for `.export(type, target, options)`, one per file in `src/exporters/`.
  * The constructor takes the step's target and options, `write()` takes each row and
@@ -70,7 +72,9 @@ export abstract class Exporter<O extends object = {}> implements OsmoticExporter
 	 */
 	static collect(classes: readonly ExporterClass[]): Record<string, ExporterFactory> {
 		const out: Record<string, ExporterFactory> = {};
-		for (const C of classes) {
+		// ExporterClass checked each class against its declared type. It is never while no type
+		// is declared, so read the classes as any exporter class here.
+		for (const C of classes as readonly AnyExporterClass[]) {
 			if (Object.hasOwn(out, C.type)) throw new Error(`Two exporters are called "${C.type}"`);
 			out[C.type] = (target, options) => new C(target, options ?? {});
 		}
